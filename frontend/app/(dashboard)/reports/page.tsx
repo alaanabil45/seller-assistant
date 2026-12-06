@@ -1,0 +1,110 @@
+"use client";
+
+import { Download, Printer } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { ReportDocument } from "@/components/reports/report-document";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state-views";
+import { downloadCsv, toCsv } from "@/lib/csv";
+import { usePeriodMetrics } from "@/lib/use-period-metrics";
+import { useRange } from "@/lib/range-context";
+
+const BUTTON =
+  "inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-medium text-deep transition hover:bg-ice disabled:cursor-not-allowed disabled:opacity-40";
+
+export default function ReportsPage() {
+  const range = useRange();
+  const { summary, top, metrics, isPending, error, refetch } = usePeriodMetrics(
+    range.days,
+    10,
+  );
+
+  function exportDaily() {
+    if (!metrics) return;
+    const csv = toCsv(
+      ["date", "revenue", "orders", "units"],
+      metrics.points.map((p) => [
+        p.date,
+        Number(p.revenue.toFixed(2)),
+        p.orders,
+        p.units,
+      ]),
+    );
+    downloadCsv(`daily-sales_${metrics.from}_${metrics.to}.csv`, csv);
+  }
+
+  function exportTop() {
+    if (!top) return;
+    const csv = toCsv(
+      ["rank", "stock_code", "units", "revenue", "orders"],
+      top.map((p, index) => [
+        index + 1,
+        p.stock_code,
+        p.total_quantity,
+        Number(p.total_revenue.toFixed(2)),
+        p.total_orders,
+      ]),
+    );
+    downloadCsv("top-products.csv", csv);
+  }
+
+  const ready = !!metrics && !!top;
+
+  return (
+    <div className="space-y-8">
+      <div className="print:hidden">
+        <PageHeader
+          eyebrow="Reports"
+          title="Business report."
+          description="A report built from your real sales. It follows the period selected at the top (30D, 90D or All)."
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                disabled={!ready}
+                className="inline-flex items-center gap-2 rounded-xl bg-deep px-4 py-2.5 text-sm font-medium text-white transition hover:bg-deep/90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Printer className="size-4" aria-hidden />
+                Print / Save as PDF
+              </button>
+              <button type="button" onClick={exportDaily} disabled={!ready} className={BUTTON}>
+                <Download className="size-4" aria-hidden />
+                Daily sales CSV
+              </button>
+              <button type="button" onClick={exportTop} disabled={!ready} className={BUTTON}>
+                <Download className="size-4" aria-hidden />
+                Top products CSV
+              </button>
+            </div>
+          }
+        />
+      </div>
+
+      {error ? (
+        <ErrorState
+          title="Could not build the report"
+          message={error.message}
+          onRetry={refetch}
+        />
+      ) : isPending ? (
+        <Skeleton className="h-[40rem]" />
+      ) : summary && summary.total_records === 0 ? (
+        <EmptyState
+          title="Nothing to report yet"
+          text="Upload your sales file and your report will be built from it."
+          href="/upload"
+          actionLabel="Upload sales data"
+        />
+      ) : summary && metrics && top ? (
+        <ReportDocument
+          metrics={metrics}
+          summary={summary}
+          top={top}
+          generatedAt={new Date()}
+        />
+      ) : (
+        <Skeleton className="h-[40rem]" />
+      )}
+    </div>
+  );
+}

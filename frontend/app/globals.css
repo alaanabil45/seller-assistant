@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------
+   Seller Assistant: "Aurora Studio" design tokens
+   --------------------------------------------------------------- */
+
+@theme {
+  /* Core palette */
+  --color-ice: #f3f8fc; /* page background */
+  --color-mist: #e6eff8; /* inset surfaces, quiet fills */
+  --color-deep: #171744; /* deep indigo: dark panels, key text */
+  --color-ink: #25263c; /* body text */
+  --color-white: #ffffff;
+
+  /* Data accents */
+  --color-gold: #ffb34d;
+  --color-coral: #f47d59;
+  --color-blush: #e9a0b8; /* soft pink */
+  --color-peri: #a6b4d9; /* periwinkle */
+
+  /* Soft tints for badges and quiet backgrounds */
+  --color-gold-soft: #fff0d9;
+  --color-coral-soft: #fde3da;
+  --color-blush-soft: #f8e4eb;
+  --color-peri-soft: #e3e8f5;
+
+  /* Text and hairlines */
+  --color-ink-muted: #666a8a;
+  --color-line: #dbe5f1;
+
+  /* Shape and depth: floating panels with blue ambient shadows */
+  --radius-tile: 16px;
+  --shadow-soft:
+    0 1px 2px rgb(23 23 68 / 0.04), 0 12px 32px -14px rgb(72 96 160 / 0.22);
+  --shadow-lift:
+    0 2px 6px rgb(23 23 68 / 0.06), 0 24px 48px -20px rgb(72 96 160 / 0.38);
+  --shadow-deep: 0 24px 60px -24px rgb(23 23 68 / 0.55);
+
+  /* TEMPORARY aliases: old names point at the new palette so current pages
+     keep working. They are removed once every component is migrated. */
+  --color-cream: #f3f8fc;
+  --color-violet: #171744;
+  --color-violet-soft: #e3e5f4;
+  --color-pistachio: #ffb34d;
+  --color-pistachio-soft: #fff0d9;
+  --color-mint: #a6b4d9;
+  --color-mint-soft: #e3e8f5;
+}
+
+/* Font families point at CSS variables that layout.tsx defines */
+@theme inline {
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ---------------------------------------------------------------
+   Base styles
+   --------------------------------------------------------------- */
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    background: var(--color-ice);
+  }
+
+  body {
+    background: var(--color-ice);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-deep);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-deep);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------
+   Surfaces
+   --------------------------------------------------------------- */
+
+/* Floating white panel: hairline border + blue ambient shadow */
+@utility tile {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-soft);
+}
+
+/* The dark hero panel (deep indigo, white text) */
+@utility panel-dark {
+  background: var(--color-deep);
+  color: #ffffff;
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-deep);
+}
+
+/* Atmospheric page background: ice blue with faint colored halos */
+@utility aurora-bg {
+  background-color: var(--color-ice);
+  background-image:
+    radial-gradient(60rem 40rem at 85% -10%, rgb(166 180 217 / 0.35), transparent 60%),
+    radial-gradient(45rem 35rem at 100% 45%, rgb(233 160 184 / 0.16), transparent 60%),
+    radial-gradient(40rem 30rem at 5% 110%, rgb(255 179 77 / 0.14), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* Old dot grid, kept until the shell is rebuilt in R2 */
+@utility dot-grid {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgb(23 23 68 / 0.06) 1px,
+    transparent 0
+  );
+  background-size: 22px 22px;
+}
+
+/* Printing (Reports page): white paper, no shadows */
+@page {
+  margin: 14mm;
+}
+
+@media print {
+  html,
+  body,
+  .aurora-bg {
+    background: #ffffff !important;
+  }
+
+  .tile {
+    box-shadow: none !important;
+  }
+}

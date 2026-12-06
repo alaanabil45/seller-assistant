@@ -1,0 +1,32 @@
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Next.js
+node_modules/
+.next/
+out/
+.vercel/
+
+# Local system files
+.DS_Store
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Raw and processed datasets
+data/*.csv
+
+# Jupyter
+.ipynb_checkpoints/
