@@ -1,5 +1,6 @@
 "use client";
 
+import { TOOLTIP_PROPS } from "@/components/charts/tooltip-style";
 import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Tile } from "@/components/ui/tile";
@@ -54,10 +55,9 @@ export function DemandHistory({ demand }: { demand: ProductDemand }) {
             <CartesianGrid vertical={false} stroke={CHART.grid} />
             <XAxis dataKey="date" tickFormatter={(v: string) => formatShortDate(v)} tick={{ fill: CHART.axis, fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={48} />
             <YAxis width={44} tick={{ fill: CHART.axis, fontSize: 12 }} axisLine={false} tickLine={false} />
-            <Tooltip
+            <Tooltip {...TOOLTIP_PROPS}
               labelFormatter={(v) => formatDate(String(v))}
               formatter={(v) => [formatNumber(Number(v)), "Units sold"]}
-              contentStyle={{ borderRadius: 12, borderColor: CHART.grid }}
             />
             <Area dataKey="quantity" type="monotone" stroke={CHART.deep} strokeWidth={2} fill={CHART.peri} fillOpacity={0.25} />
           </AreaChart>

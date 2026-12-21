@@ -1,5 +1,6 @@
 "use client";
 
+import { TOOLTIP_PROPS } from "@/components/charts/tooltip-style";
 import {
   Area,
   Bar,
@@ -201,7 +202,7 @@ export function ReportDocument({
                 tickLine={false}
                 width={60}
               />
-              <Tooltip
+              <Tooltip {...TOOLTIP_PROPS}
                 formatter={(value) => formatMoney(Number(value))}
                 labelFormatter={(label) => formatDate(String(label))}
               />
@@ -244,7 +245,7 @@ export function ReportDocument({
                 <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
                 <XAxis dataKey="day" tickFormatter={(v: string) => v.slice(0, 3)} tick={{ fill: CHART.axis, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tickFormatter={(v: number) => formatMoneyCompact(v)} tick={{ fill: CHART.axis, fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
-                <Tooltip formatter={(value) => [formatMoney(Number(value)), "Average per day"]} cursor={{ fill: CHART.grid }} />
+                <Tooltip {...TOOLTIP_PROPS} formatter={(value) => [formatMoney(Number(value)), "Average per day"]} />
                 <Bar dataKey="avg" fill={CHART.coral} radius={[6, 6, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>

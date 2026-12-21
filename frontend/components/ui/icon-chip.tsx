@@ -13,16 +13,13 @@ const TONES = {
   deep: "bg-deep text-white",
   plain: "bg-white text-ink-muted",
   // Legacy names, still accepted by older pages
-  violet: "bg-deep text-white",
-  pistachio: `${SOFT} from-gold to-gold/55`,
-  mint: `${SOFT} from-peri to-peri/55`,
   ink: "bg-deep text-white",
 } as const;
 
 const SIZES = {
-  sm: { box: "size-8 rounded-[10px]", icon: "size-4" },
+  sm: { box: "size-8 rounded-xl", icon: "size-4" },
   md: { box: "size-10 rounded-xl", icon: "size-5" },
-  lg: { box: "size-12 rounded-[14px]", icon: "size-6" },
+  lg: { box: "size-12 rounded-xl", icon: "size-6" },
 } as const;
 
 export type ChipTone = keyof typeof TONES;

@@ -57,7 +57,7 @@ export function Dropzone({ file, onFile, onRemove, disabled = false }: DropzoneP
         }}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className={`block cursor-pointer rounded-[20px] p-2 transition ${dragging ? "scale-[1.01] bg-peri-soft" : "bg-ice"} ${disabled ? "pointer-events-none opacity-60" : ""}`}
+        className={`block cursor-pointer rounded-3xl p-2 transition ${dragging ? "scale-[1.01] bg-peri-soft" : "bg-ice"} ${disabled ? "pointer-events-none opacity-60" : ""}`}
       >
         <input
           ref={inputRef}

@@ -6,17 +6,23 @@
 
 @theme {
   /* Core palette */
-  --color-ice: #f3f8fc; /* page background */
-  --color-mist: #e6eff8; /* inset surfaces, quiet fills */
-  --color-deep: #171744; /* deep indigo: dark panels, key text */
-  --color-ink: #25263c; /* body text */
+  --color-ice: #f3f8fc;
+  /* page background */
+  --color-mist: #e6eff8;
+  /* inset surfaces, quiet fills */
+  --color-deep: #171744;
+  /* deep indigo: dark panels, key text */
+  --color-ink: #25263c;
+  /* body text */
   --color-white: #ffffff;
 
   /* Data accents */
   --color-gold: #ffb34d;
   --color-coral: #f47d59;
-  --color-blush: #e9a0b8; /* soft pink */
-  --color-peri: #a6b4d9; /* periwinkle */
+  --color-blush: #e9a0b8;
+  /* soft pink */
+  --color-peri: #a6b4d9;
+  /* periwinkle */
 
   /* Soft tints for badges and quiet backgrounds */
   --color-gold-soft: #fff0d9;
@@ -36,15 +42,6 @@
     0 2px 6px rgb(23 23 68 / 0.06), 0 24px 48px -20px rgb(72 96 160 / 0.38);
   --shadow-deep: 0 24px 60px -24px rgb(23 23 68 / 0.55);
 
-  /* TEMPORARY aliases: old names point at the new palette so current pages
-     keep working. They are removed once every component is migrated. */
-  --color-cream: #f3f8fc;
-  --color-violet: #171744;
-  --color-violet-soft: #e3e5f4;
-  --color-pistachio: #ffb34d;
-  --color-pistachio-soft: #fff0d9;
-  --color-mint: #a6b4d9;
-  --color-mint-soft: #e3e8f5;
 }
 
 /* Font families point at CSS variables that layout.tsx defines */
@@ -61,6 +58,7 @@
 @layer base {
   :root {
     color-scheme: light;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html {
@@ -74,6 +72,26 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Every button: pointer, a small press, and a clear disabled state */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:not(:disabled):active {
+    scale: 0.97;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Touch screens: no tap target below 40px */
+  @media (pointer: coarse) {
+    button {
+      min-height: 2.5rem;
+    }
+  }
+
   ::selection {
     background: var(--color-gold);
     color: var(--color-deep);
@@ -85,6 +103,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
@@ -122,18 +141,8 @@
     radial-gradient(60rem 40rem at 85% -10%, rgb(166 180 217 / 0.35), transparent 60%),
     radial-gradient(45rem 35rem at 100% 45%, rgb(233 160 184 / 0.16), transparent 60%),
     radial-gradient(40rem 30rem at 5% 110%, rgb(255 179 77 / 0.14), transparent 60%);
-  background-attachment: fixed;
 }
 
-/* Old dot grid, kept until the shell is rebuilt in R2 */
-@utility dot-grid {
-  background-image: radial-gradient(
-    circle at 1px 1px,
-    rgb(23 23 68 / 0.06) 1px,
-    transparent 0
-  );
-  background-size: 22px 22px;
-}
 
 /* Printing (Reports page): white paper, no shadows */
 @page {
@@ -141,6 +150,7 @@
 }
 
 @media print {
+
   html,
   body,
   .aurora-bg {

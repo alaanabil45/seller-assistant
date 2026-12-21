@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { ease } from "@/lib/motion";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
@@ -17,7 +18,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         <motion.aside
           initial={false}
           animate={{ width: collapsed ? 80 : 256 }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          transition={ease()}
           className="tile flex h-full flex-col gap-8 overflow-hidden bg-white p-4"
         >
           <div className={collapsed ? "flex justify-center" : "px-1"}>
@@ -37,10 +38,10 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             }`}
           >
             {collapsed ? (
-              <PanelLeftOpen className="size-[18px]" aria-hidden />
+              <PanelLeftOpen className="size-4.5" aria-hidden />
             ) : (
               <>
-                <PanelLeftClose className="size-[18px]" aria-hidden />
+                <PanelLeftClose className="size-4.5" aria-hidden />
                 Collapse
               </>
             )}

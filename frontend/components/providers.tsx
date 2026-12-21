@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { MotionConfig } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -18,5 +19,10 @@ export function Providers({ children }: { children: ReactNode }) {
       }),
   );
 
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  // reducedMotion="user": every Framer animation follows the OS setting
+  return (
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </MotionConfig>
+  );
 }

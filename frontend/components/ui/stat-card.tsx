@@ -13,9 +13,6 @@ const ACCENT_COLOR: Record<TileAccent, string> = {
   blush: CHART.blush,
   peri: CHART.peri,
   deep: CHART.deep,
-  violet: CHART.deep,
-  pistachio: CHART.gold,
-  mint: CHART.peri,
 };
 
 interface StatCardProps {

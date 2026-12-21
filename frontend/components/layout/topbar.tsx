@@ -12,6 +12,7 @@ import {
   Store,
   UserRound,
 } from "lucide-react";
+import { SPRING } from "@/lib/motion";
 import { useSalesSummary } from "@/lib/api/hooks";
 import { formatDate } from "@/lib/format";
 import { RANGES, useRange } from "@/lib/range-context";
@@ -31,7 +32,7 @@ function SoonIconButton({
       title={`${label}: coming soon`}
       className="hidden size-10 cursor-not-allowed place-items-center rounded-xl border border-line bg-white text-ink-muted opacity-60 sm:grid"
     >
-      <Icon className="size-[18px]" aria-hidden />
+      <Icon className="size-4.5" aria-hidden />
     </button>
   );
 }
@@ -81,7 +82,7 @@ export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
   else status = "No data yet";
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 bg-ice/85 px-5 py-3 backdrop-blur-sm sm:px-8 lg:px-10 print:hidden">
+    <header className="sticky top-0 z-30 flex items-center gap-3 bg-ice/95 px-5 py-3 sm:px-8 lg:px-10 print:hidden">
       <button
         type="button"
         onClick={onOpenMenu}
@@ -131,7 +132,7 @@ export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
                     <motion.span
                       layoutId="topbar-range-pill"
                       className="absolute inset-0 rounded-lg bg-deep"
-                      transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                      transition={SPRING}
                     />
                   )}
                   <span className="relative">{label}</span>

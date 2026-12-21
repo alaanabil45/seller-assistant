@@ -8,15 +8,6 @@ const TONES = {
   "coral-soft": "bg-coral-soft",
   "blush-soft": "bg-blush-soft",
   "peri-soft": "bg-peri-soft",
-  // Legacy names, still accepted by older pages
-  cream: "bg-ice",
-  coral: "bg-coral",
-  violet: "bg-violet text-white",
-  pistachio: "bg-pistachio",
-  mint: "bg-mint",
-  "violet-soft": "bg-violet-soft",
-  "pistachio-soft": "bg-pistachio-soft",
-  "mint-soft": "bg-mint-soft",
 } as const;
 
 const GRADIENT_BAR =
@@ -28,10 +19,6 @@ const ACCENTS = {
   blush: `${GRADIENT_BAR} before:from-blush before:to-gold`,
   peri: `${GRADIENT_BAR} before:from-peri before:to-blush`,
   deep: `${GRADIENT_BAR} before:from-deep before:to-peri`,
-  // Legacy names
-  violet: `${GRADIENT_BAR} before:from-deep before:to-peri`,
-  pistachio: `${GRADIENT_BAR} before:from-gold before:to-coral`,
-  mint: `${GRADIENT_BAR} before:from-peri before:to-blush`,
 } as const;
 
 export type TileTone = keyof typeof TONES;

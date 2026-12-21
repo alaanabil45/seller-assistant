@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { animate, useReducedMotion } from "framer-motion";
 import { formatNumber } from "@/lib/format";
+import { DURATION, EASE } from "@/lib/motion";
 
 interface CountUpProps {
   value: number;
@@ -10,33 +11,43 @@ interface CountUpProps {
   duration?: number;
 }
 
-export function CountUp({
-  value,
-  format = formatNumber,
-  duration = 1.1,
-}: CountUpProps) {
+/**
+ * Counts from the number on screen to the new value. It writes straight to
+ * the text node, so a 1-second count does not re-render React 60 times.
+ */
+export function CountUp({ value, format = formatNumber, duration = DURATION.slow * 2.75 }: CountUpProps) {
   const reduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(0);
-
-  // Animate from the number on screen, so a range change does not restart at zero
+  const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef(0);
+  // Callers often pass an inline function; keep it out of the effect's dependencies
+  const formatRef = useRef(format);
+  useEffect(() => {
+    formatRef.current = format;
+  });
 
   useEffect(() => {
-    if (reduceMotion) return;
+    const el = ref.current;
+    if (!el) return;
+    if (reduceMotion) {
+      shown.current = value;
+      el.textContent = formatRef.current(value);
+      return;
+    }
     const controls = animate(shown.current, value, {
       duration,
-      ease: [0.22, 1, 0.36, 1],
+      ease: EASE,
       onUpdate: (latest) => {
         shown.current = latest;
-        setDisplay(latest);
+        el.textContent = formatRef.current(latest);
       },
     });
     return () => controls.stop();
   }, [value, duration, reduceMotion]);
 
+  // The final value is the server-rendered text, so nothing flashes or shifts
   return (
-    <span className="tabular-nums">
-      {format(reduceMotion ? value : display)}
+    <span ref={ref} className="tabular-nums">
+      {format(value)}
     </span>
   );
 }

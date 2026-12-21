@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { fade, slideIn } from "@/lib/motion";
 import { Brand } from "@/components/layout/brand";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 
@@ -12,6 +13,22 @@ interface MobileNavProps {
 }
 
 export function MobileNav({ open, onClose }: MobileNavProps) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  // While the menu is open: stop the page behind it from scrolling and move
+  // focus into the menu, then hand focus back to the menu button on close
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previous;
+      opener?.focus();
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
@@ -27,9 +44,7 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
         <div className="fixed inset-0 z-50 lg:hidden">
           <motion.div
             className="absolute inset-0 bg-deep/40"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            {...fade}
             onClick={onClose}
           />
           <motion.aside
@@ -37,14 +52,12 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
             aria-modal="true"
             aria-label="Navigation"
             className="tile absolute inset-y-3 left-3 flex w-72 max-w-[calc(100%-1.5rem)] flex-col gap-8 overflow-y-auto bg-white p-5"
-            initial={{ x: -24, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -24, opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            {...slideIn}
           >
             <div className="flex items-start justify-between gap-3">
               <Brand />
               <button
+                ref={closeRef}
                 type="button"
                 onClick={onClose}
                 aria-label="Close menu"

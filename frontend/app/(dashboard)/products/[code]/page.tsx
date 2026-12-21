@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import dynamic from "next/dynamic";
 import { Suspense } from "react";
-import { DemandHistory } from "@/components/product/demand-history";
 import { ArrowLeft, Layers, Tag } from "lucide-react";
-import { ForecastPanel } from "@/components/product/forecast-panel";
 import { PageHeader } from "@/components/layout/page-header";
 import { CountUp } from "@/components/ui/count-up";
 import { DarkPanel } from "@/components/ui/dark-panel";
@@ -27,6 +26,16 @@ function safeDecode(value: string) {
     return value;
   }
 }
+
+// Charts load after the page shell, which keeps Recharts out of the first bundle
+const DemandHistory = dynamic(
+  () => import("@/components/product/demand-history").then((m) => m.DemandHistory),
+  { ssr: false, loading: () => <Skeleton className="h-96" /> },
+);
+const ForecastPanel = dynamic(
+  () => import("@/components/product/forecast-panel").then((m) => m.ForecastPanel),
+  { ssr: false, loading: () => <Skeleton className="h-[40rem]" /> },
+);
 
 // useParams needs a Suspense boundary when cacheComponents is on
 export default function ProductPage() {
