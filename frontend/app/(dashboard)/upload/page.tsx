@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { FileSpreadsheet, TriangleAlert, UploadCloud } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { IconChip } from "@/components/ui/icon-chip";
-import { ErrorState } from "@/components/ui/state-views";
 import { Tile } from "@/components/ui/tile";
 import { Dropzone } from "@/components/upload/dropzone";
 import { UploadProgress } from "@/components/upload/upload-progress";
 import { UploadResult } from "@/components/upload/upload-result";
 import { useUploadWithProgress } from "@/lib/api/upload";
+import { explainUploadError } from "@/lib/api/upload-errors";
 
 const REQUIRED_COLUMNS = ["Invoice", "StockCode", "Quantity", "Price", "InvoiceDate"];
 
@@ -24,6 +25,9 @@ function Guide() {
       </div>
 
       <div className="space-y-2">
+        <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+          File type: CSV only (.csv)
+        </p>
         <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
           Required columns
         </p>
@@ -92,35 +96,49 @@ export default function UploadPage() {
               <UploadProgress file={file} phase={phase} progress={progress} />
             ) : (
               <>
-                <Dropzone file={file} onFile={setFile} />
+                <Dropzone
+                  file={file}
+                  onFile={(next) => {
+                    if (phase === "error") reset(); // a new file clears the old error
+                    setFile(next);
+                  }}
+                  onRemove={startOver}
+                />
 
-                {phase === "error" && error && (
-                  <ErrorState
-                    title="Upload failed"
-                    message={error.message}
-                    onRetry={file ? () => upload(file) : undefined}
-                  />
-                )}
+                {phase === "error" && error && (() => {
+                  const problem = explainUploadError(error);
+                  return (
+                    <motion.div
+                      role="alert"
+                      initial={{ opacity: 0, x: -6 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="space-y-2 rounded-2xl border border-coral/40 bg-coral-soft p-5"
+                    >
+                      <p className="font-display text-lg font-medium text-deep">{problem.title}</p>
+                      <p className="text-sm text-ink">{problem.hint}</p>
+                      {problem.canRetry && file && (
+                        <button
+                          type="button"
+                          onClick={() => upload(file)}
+                          className="rounded-lg bg-deep px-4 py-2 text-sm font-medium text-white transition active:scale-95"
+                        >
+                          Try again
+                        </button>
+                      )}
+                    </motion.div>
+                  );
+                })()}
 
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     disabled={!file}
                     onClick={() => file && upload(file)}
-                    className="inline-flex items-center gap-2 rounded-xl bg-deep px-5 py-3 text-sm font-medium text-white transition hover:bg-deep/90 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-2 rounded-xl bg-deep px-5 py-3 text-sm font-medium text-white transition hover:bg-deep/90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <UploadCloud className="size-4" aria-hidden />
                     Upload file
                   </button>
-                  {file && (
-                    <button
-                      type="button"
-                      onClick={startOver}
-                      className="rounded-xl border border-line bg-white px-4 py-3 text-sm font-medium text-deep transition hover:bg-ice"
-                    >
-                      Clear
-                    </button>
-                  )}
                 </div>
               </>
             )}

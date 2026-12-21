@@ -6,6 +6,7 @@ import { IconChip } from "@/components/ui/icon-chip";
 import { Ring } from "@/components/ui/ring";
 import { Sparkline } from "@/components/ui/sparkline";
 import { Tile } from "@/components/ui/tile";
+import { formatMoneyPrecise } from "@/lib/format";
 import { CHART } from "@/lib/chart-colors";
 
 function Delta({ value, label }: { value: number | null; label?: string }) {
@@ -40,6 +41,7 @@ function Label({ children }: { children: string }) {
 }
 
 interface KpiStackProps {
+  revenue: number;
   orders: number;
   units: number;
   products: number;
@@ -55,6 +57,7 @@ interface KpiStackProps {
 const NUMBER = "font-display text-4xl font-medium tracking-tight text-deep";
 
 export function KpiStack({
+  revenue,
   orders,
   units,
   products,
@@ -85,6 +88,14 @@ export function KpiStack({
             </div>
           )}
         </div>
+        {orders > 0 && (
+          <p className="flex items-baseline justify-between gap-3 border-t border-line pt-3 text-sm text-ink-muted">
+            Average order value
+            <span className="font-display text-xl font-medium text-deep">
+              <CountUp value={revenue / orders} format={formatMoneyPrecise} />
+            </span>
+          </p>
+        )}
       </Tile>
 
       <Tile
@@ -127,7 +138,7 @@ export function KpiStack({
           {top5Share !== null && (
             <div className="flex items-center gap-3">
               <p className="hidden max-w-[7rem] text-right text-xs text-ink-muted sm:block">
-                of revenue comes from your top 5 products
+                of revenue comes from your 5 best sellers by units
               </p>
               <Ring value={top5Share} color={CHART.coral} size={84} strokeWidth={11}>
                 <span className="font-display text-lg font-medium text-deep">

@@ -1,148 +1,141 @@
 "use client";
 
-import {
-  CalendarDays,
-  Lightbulb,
-  Receipt,
-  TrendingUp,
-  Trophy,
-  type LucideIcon,
-} from "lucide-react";
-import { IconChip, type ChipTone } from "@/components/ui/icon-chip";
-import { Stagger, StaggerItem } from "@/components/ui/reveal";
+import Link from "next/link";
+import { ArrowRight, Lightbulb } from "lucide-react";
 import { Tile } from "@/components/ui/tile";
-import { peakDay, weekdayStats, type SeriesPoint } from "@/lib/analytics";
-import type { TopProduct } from "@/lib/api/types";
-import {
-  formatDate,
-  formatMoney,
-  formatMoneyPrecise,
-  formatNumber,
-} from "@/lib/format";
+import { buildSeries, pctChange, sumSeries, weekdayStats } from "@/lib/analytics";
+import type { DailySalesPoint, TopProduct } from "@/lib/api/types";
+import { formatDate, formatMoney } from "@/lib/format";
 
-interface Item {
-  key: string;
-  icon: LucideIcon;
-  tone: ChipTone;
-  kicker: string;
-  headline: string;
-  text: string;
-  mono?: boolean;
+interface Insight {
+  title: string;
+  why: string;
+  href?: string;
+  linkLabel?: string;
 }
 
 interface InsightsProps {
-  points: SeriesPoint[];
-  revenue: number;
-  orders: number;
-  periodWord: string;
-  bestSeller: TopProduct | null;
-  totalUnits: number;
+  daily: DailySalesPoint[];
+  /** null means "all data": changes then compare the latest 30 days */
+  days: number | null;
+  topProducts: TopProduct[];
+  top5Share: number | null;
 }
 
-export function Insights({
-  points,
-  revenue,
-  orders,
-  periodWord,
-  bestSeller,
-  totalUnits,
-}: InsightsProps) {
-  const items: Item[] = [];
+function change(name: string, value: number, length: number) {
+  const word = value >= 0 ? "up" : "down";
+  return `${name} ${word} ${Math.abs(value).toFixed(1)}% in the latest ${length} days of data`;
+}
 
-  if (bestSeller) {
-    const share =
-      totalUnits > 0
-        ? ` (${((bestSeller.total_quantity / totalUnits) * 100).toFixed(1)}% of all units)`
-        : "";
+function buildInsights({ daily, days, topProducts, top5Share }: InsightsProps) {
+  const items: Insight[] = [];
+  const recent = buildSeries(daily, days ?? 30);
+
+  if (recent.hasPrevious) {
+    const sums = sumSeries(recent.points);
+    const length = recent.points.length;
+    const revenue = pctChange(sums.revenue, sums.prevRevenue);
+    const units = pctChange(sums.units, sums.prevUnits);
+    if (revenue !== null) {
+      items.push({
+        title: change("Revenue is", revenue, length),
+        why: `${formatMoney(sums.revenue)} against ${formatMoney(sums.prevRevenue)} in the period before. Check whether this matches your stock and marketing plans.`,
+        href: "/reports",
+        linkLabel: "Open reports",
+      });
+    }
+    if (units !== null) {
+      items.push({
+        title: change("Units sold are", units, length),
+        why: "A shift in units changes how quickly your stock runs out.",
+        href: "/products",
+        linkLabel: "Review products",
+      });
+    }
+  }
+
+  const best = topProducts[0];
+  if (best && top5Share !== null) {
     items.push({
-      key: "best",
-      icon: Trophy,
-      tone: "gold",
-      kicker: "Best seller, all time",
-      headline: bestSeller.stock_code,
-      mono: true,
-      text: `${formatNumber(bestSeller.total_quantity)} units sold${share}, bringing in ${formatMoney(bestSeller.total_revenue)}.`,
+      title: `5 best sellers bring in ${Math.round(top5Share * 100)}% of all revenue`,
+      why: `Running out of one of them costs more than usual. ${best.stock_code} sells the most units.`,
+      href: `/products/${encodeURIComponent(best.stock_code)}`,
+      linkLabel: `Open ${best.stock_code}`,
     });
   }
 
-  const weekday = weekdayStats(points);
+  const view = buildSeries(daily, days).points;
+  const selling = view.filter((p) => p.revenue > 0).sort((a, b) => a.revenue - b.revenue);
+  if (selling.length >= 14) {
+    const median = selling[Math.floor(selling.length / 2)].revenue;
+    const peak = selling[selling.length - 1];
+    if (peak.revenue >= median * 2) {
+      items.push({
+        title: `${formatDate(peak.date)} was ${(peak.revenue / median).toFixed(1)} times a typical selling day`,
+        why: "Find out what drove it, such as a bulk order or a promotion, before planning around it.",
+      });
+    }
+  }
+
+  const weekday = weekdayStats(view);
   if (weekday) {
     items.push({
-      key: "weekday",
-      icon: CalendarDays,
-      tone: "peri",
-      kicker: `Strongest weekday, ${periodWord}`,
-      headline: weekday.best.day,
-      text: `Averages ${formatMoney(weekday.best.avg)} a day, compared with ${formatMoney(weekday.worst.avg)} on ${weekday.worst.day}.`,
+      title: `${weekday.best.day} is your strongest weekday`,
+      why: `It averages ${formatMoney(weekday.best.avg)} a day, against ${formatMoney(weekday.worst.avg)} on ${weekday.worst.day}. Time restocks and offers with this in mind.`,
     });
   }
 
-  const peak = peakDay(points);
-  if (peak) {
-    items.push({
-      key: "peak",
-      icon: TrendingUp,
-      tone: "coral",
-      kicker: `Peak day, ${periodWord}`,
-      headline: formatDate(peak.date),
-      text: `${formatMoney(peak.revenue)} in revenue from ${formatNumber(peak.orders)} orders.`,
-    });
-  }
+  return items;
+}
 
-  if (orders > 0) {
-    items.push({
-      key: "aov",
-      icon: Receipt,
-      tone: "blush",
-      kicker: `Average order value, ${periodWord}`,
-      headline: formatMoneyPrecise(revenue / orders),
-      text: `${formatMoney(revenue)} across ${formatNumber(orders)} orders.`,
-    });
-  }
+function InsightLink({ item }: { item: Insight }) {
+  if (!item.href) return null;
+  return (
+    <Link
+      href={item.href}
+      className="group inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+    >
+      {item.linkLabel}
+      <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+    </Link>
+  );
+}
 
-  if (items.length === 0) return null;
+export function Insights(props: InsightsProps) {
+  const [lead, ...rest] = buildInsights(props);
 
   return (
     <Tile className="space-y-5 p-6">
-      <div className="flex items-center gap-3">
-        <IconChip icon={Lightbulb} tone="deep" size="sm" />
-        <div>
-          <p className="font-display text-xl font-medium text-deep">
-            What your data says
-          </p>
-          <p className="text-sm text-ink-muted">
-            Calculated from your sales, nothing estimated.
-          </p>
-        </div>
-      </div>
+      <h2 className="flex items-center gap-3 font-display text-2xl font-medium text-deep">
+        <Lightbulb className="size-6 text-coral" aria-hidden />
+        What your data says
+      </h2>
 
-      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {items.map((item, index) => (
-          <StaggerItem key={item.key}>
-            <div className="flex h-full flex-col gap-3 rounded-xl bg-ice p-4">
-              <div className="flex items-center justify-between">
-                <span className="font-display text-2xl font-medium text-peri">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <IconChip icon={item.icon} tone={item.tone} size="sm" />
-              </div>
-              <div className="space-y-1">
-                <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
-                  {item.kicker}
-                </p>
-                <p
-                  className={`text-xl font-medium text-deep ${
-                    item.mono ? "font-mono" : "font-display"
-                  }`}
-                >
-                  {item.headline}
-                </p>
-                <p className="text-sm text-ink-muted">{item.text}</p>
-              </div>
+      {!lead ? (
+        <p className="rounded-xl bg-ice p-5 text-sm text-ink-muted">
+          Not enough data for observations yet. Upload at least 14 days of sales, or
+          60 days to compare one month with the next.
+        </p>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-5">
+          <div className="flex flex-col justify-between gap-6 rounded-2xl bg-gold-soft p-6 text-deep lg:col-span-2">
+            <p className="font-display text-3xl font-medium leading-tight">{lead.title}</p>
+            <div className="space-y-3">
+              <p className="text-sm">{lead.why}</p>
+              <InsightLink item={lead} />
             </div>
-          </StaggerItem>
-        ))}
-      </Stagger>
+          </div>
+          <ul className="divide-y divide-line lg:col-span-3">
+            {rest.map((item) => (
+              <li key={item.title} className="space-y-1 py-4 text-deep first:pt-0 last:pb-0">
+                <p className="font-display text-lg font-medium">{item.title}</p>
+                <p className="text-sm text-ink-muted">{item.why}</p>
+                <InsightLink item={item} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Tile>
   );
 }

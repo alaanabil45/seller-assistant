@@ -91,8 +91,8 @@ export function pctChange(current: number, previous: number): number | null {
   return previous > 0 ? ((current - previous) / previous) * 100 : null;
 }
 
-/** Strongest and weakest weekday by average daily revenue (needs 14+ days) */
-export function weekdayStats(points: SeriesPoint[]) {
+/** Average daily revenue for each weekday, Monday first (needs 14+ days) */
+export function weekdayRows(points: SeriesPoint[]) {
   if (points.length < 14) return null;
 
   const sums = Array<number>(7).fill(0);
@@ -103,10 +103,16 @@ export function weekdayStats(points: SeriesPoint[]) {
     counts[day] += 1;
   }
 
-  const rows = sums
-    .map((sum, i) => ({ day: WEEKDAYS[i], avg: sum / (counts[i] || 1), count: counts[i] }))
+  // Monday first: indexes 1..6 then Sunday (0)
+  return [1, 2, 3, 4, 5, 6, 0]
+    .map((i) => ({ day: WEEKDAYS[i], avg: sums[i] / (counts[i] || 1), count: counts[i] }))
     .filter((row) => row.count > 0);
-  if (rows.length < 2) return null;
+}
+
+/** Strongest and weakest weekday by average daily revenue (needs 14+ days) */
+export function weekdayStats(points: SeriesPoint[]) {
+  const rows = weekdayRows(points);
+  if (!rows || rows.length < 2) return null;
 
   const best = rows.reduce((a, b) => (b.avg > a.avg ? b : a));
   const worst = rows.reduce((a, b) => (b.avg < a.avg ? b : a));

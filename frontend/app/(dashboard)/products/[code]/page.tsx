@@ -2,18 +2,17 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Suspense } from "react";
+import { DemandHistory } from "@/components/product/demand-history";
 import { ArrowLeft, Layers, Tag } from "lucide-react";
 import { ForecastPanel } from "@/components/product/forecast-panel";
 import { PageHeader } from "@/components/layout/page-header";
 import { CountUp } from "@/components/ui/count-up";
 import { DarkPanel } from "@/components/ui/dark-panel";
 import { Stagger, StaggerItem } from "@/components/ui/reveal";
-import { Sparkline } from "@/components/ui/sparkline";
 import { StatCard } from "@/components/ui/stat-card";
 import { ErrorState, Skeleton } from "@/components/ui/state-views";
-import { Tile } from "@/components/ui/tile";
-import { useProductDemand, useProductDetails } from "@/lib/api/hooks";
-import { CHART } from "@/lib/chart-colors";
+import { useProductDemand, useProductDetails, useTopProducts } from "@/lib/api/hooks";
 import {
   formatDateRange,
   formatMoney,
@@ -29,33 +28,28 @@ function safeDecode(value: string) {
   }
 }
 
+// useParams needs a Suspense boundary when cacheComponents is on
 export default function ProductPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-80" />}>
+      <ProductRoute />
+    </Suspense>
+  );
+}
+
+// The key resets forecast inputs and replays the entrance for each product
+function ProductRoute() {
   const params = useParams<{ code: string }>();
   const code = safeDecode(params.code);
+  return <ProductProfile key={code} code={code} />;
+}
+
+function ProductProfile({ code }: { code: string }) {
+  const top = useTopProducts(100);
+  const rank = top.data?.top_products.findIndex((p) => p.stock_code === code) ?? -1;
   const details = useProductDetails(code);
   const demand = useProductDemand(code);
   const d = details.data;
-
-  const demandFigures = demand.data
-    ? [
-        {
-          label: "Avg per day",
-          value: formatNumber(demand.data.average_daily_demand),
-        },
-        {
-          label: "Last 30 days avg",
-          value: formatNumber(demand.data.last_30_calendar_days_average),
-        },
-        {
-          label: "Days with sales",
-          value: `${formatNumber(demand.data.active_days)} of ${formatNumber(demand.data.calendar_days)}`,
-        },
-        {
-          label: "Peak day",
-          value: `${formatNumber(demand.data.max_daily_demand)} units`,
-        },
-      ]
-    : [];
 
   return (
     <div className="space-y-8">
@@ -71,7 +65,7 @@ export default function ProductPage() {
       </Link>
 
       <PageHeader
-        eyebrow={`Product · ${code}`}
+        eyebrow={rank >= 0 ? `Number ${rank + 1} by units sold` : "Product"}
         title={d?.name ?? code}
         description={
           d ? `Sold ${formatDateRange(d.first_sale, d.last_sale)}` : undefined
@@ -126,50 +120,19 @@ export default function ProductPage() {
                 accent="peri"
               />
 
-              <div className="sm:col-span-2">
-                {demand.isError ? (
-                  <ErrorState
-                    title="Could not load demand history"
-                    message={demand.error.message}
-                    onRetry={() => demand.refetch()}
-                  />
-                ) : demand.data ? (
-                  <Tile accent="blush" className="space-y-5 p-5">
-                    <div className="flex items-center justify-between gap-4">
-                      <p className="font-display text-lg font-medium text-deep">
-                        Daily demand
-                      </p>
-                      <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
-                        Last 90 days
-                      </p>
-                    </div>
-                    <Sparkline
-                      data={demand.data.daily_demand
-                        .slice(-90)
-                        .map((p) => p.quantity)}
-                      color={CHART.coral}
-                      height={72}
-                    />
-                    <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                      {demandFigures.map((f) => (
-                        <div key={f.label}>
-                          <dt className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
-                            {f.label}
-                          </dt>
-                          <dd className="font-display text-xl font-medium tabular-nums text-deep">
-                            {f.value}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </Tile>
-                ) : (
-                  <Skeleton className="h-48" />
-                )}
-              </div>
             </div>
           </StaggerItem>
         </Stagger>
+      ) : null}
+
+      {demand.isError ? (
+        <ErrorState
+          title="Could not load demand history"
+          message={demand.error.message}
+          onRetry={() => demand.refetch()}
+        />
+      ) : demand.data ? (
+        <DemandHistory demand={demand.data} />
       ) : null}
 
       {demand.data ? (

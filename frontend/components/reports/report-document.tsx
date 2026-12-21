@@ -2,6 +2,8 @@
 
 import {
   Area,
+  Bar,
+  BarChart,
   CartesianGrid,
   ComposedChart,
   Line,
@@ -10,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { peakDay, weekdayStats } from "@/lib/analytics";
+import { peakDay, weekdayRows, weekdayStats } from "@/lib/analytics";
 import type { SalesSummary, TopProduct } from "@/lib/api/types";
 import { signedPercent } from "@/lib/assistant";
 import { CHART } from "@/lib/chart-colors";
@@ -101,6 +103,8 @@ export function ReportDocument({
   generatedAt,
 }: ReportDocumentProps) {
   const observations = buildObservations(m, top, summary);
+  const weekdays = weekdayRows(m.points);
+  const change = m.revenueDelta === null ? "" : ` Revenue is ${signedPercent(m.revenueDelta)} compared with the previous ${m.days} days.`;
   const compareNote = m.hasPrevious ? `vs previous ${m.days} days` : undefined;
   const delta = (value: number | null) =>
     value === null ? compareNote : `${signedPercent(value)} ${compareNote ?? ""}`.trim();
@@ -136,8 +140,23 @@ export function ReportDocument({
         </dl>
       </header>
 
+      <section className="break-inside-avoid space-y-3">
+        <h3 className="font-display text-xl font-medium text-deep">Executive summary</h3>
+        <p className="max-w-3xl text-lg leading-relaxed text-ink">
+          {m.isAllTime ? "Across all your sales" : `In the last ${m.days} days`} you made{" "}
+          <strong className="font-semibold text-deep">{formatMoney(m.revenue)}</strong> from{" "}
+          {formatNumber(m.orders)} orders and {formatNumber(m.units)} units
+          {m.orders > 0 && `, an average of ${formatMoneyPrecise(m.revenue / m.orders)} per order`}.
+          {change}
+        </p>
+        <p className="rounded-xl bg-ice px-4 py-2 text-sm text-ink-muted">
+          This report contains historical results only. It includes no forecasts or estimates.
+          Demand forecasts are on each product page.
+        </p>
+      </section>
+
       <section className="break-inside-avoid space-y-4">
-        <h3 className="font-display text-xl font-medium text-deep">Summary</h3>
+        <h3 className="font-display text-xl font-medium text-deep">Key metrics</h3>
         <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
           <Kpi label="Revenue" value={formatMoney(m.revenue)} note={delta(m.revenueDelta)} />
           <Kpi label="Orders" value={formatNumber(m.orders)} note={delta(m.ordersDelta)} />
@@ -213,6 +232,26 @@ export function ReportDocument({
         </div>
       </section>
 
+      {weekdays && (
+        <section className="break-inside-avoid space-y-4">
+          <div>
+            <h3 className="font-display text-xl font-medium text-deep">Revenue by weekday</h3>
+            <p className="text-sm text-ink-muted">Average revenue per day, within this period.</p>
+          </div>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={weekdays} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke={CHART.grid} strokeDasharray="3 3" />
+                <XAxis dataKey="day" tickFormatter={(v: string) => v.slice(0, 3)} tick={{ fill: CHART.axis, fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v: number) => formatMoneyCompact(v)} tick={{ fill: CHART.axis, fontSize: 11 }} axisLine={false} tickLine={false} width={60} />
+                <Tooltip formatter={(value) => [formatMoney(Number(value)), "Average per day"]} cursor={{ fill: CHART.grid }} />
+                <Bar dataKey="avg" fill={CHART.coral} radius={[6, 6, 0, 0]} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      )}
+
       {top.length > 0 && (
         <section className="break-inside-avoid space-y-4">
           <div>
@@ -252,9 +291,19 @@ export function ReportDocument({
                       {formatNumber(p.total_orders)}
                     </td>
                     <td className="py-2 pl-3 text-right tabular-nums">
-                      {summary.total_revenue > 0
-                        ? `${((p.total_revenue / summary.total_revenue) * 100).toFixed(1)}%`
-                        : "n/a"}
+                      {summary.total_revenue > 0 ? (
+                        <span className="inline-flex items-center gap-2">
+                          <span aria-hidden className="inline-block h-1.5 w-16 rounded-full bg-mist [print-color-adjust:exact]">
+                            <span
+                              className="block h-full rounded-full bg-gold [print-color-adjust:exact]"
+                              style={{ width: `${Math.min(100, (p.total_revenue / summary.total_revenue) * 400)}%` }}
+                            />
+                          </span>
+                          {((p.total_revenue / summary.total_revenue) * 100).toFixed(1)}%
+                        </span>
+                      ) : (
+                        "n/a"
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -283,7 +332,7 @@ export function ReportDocument({
           Revenue, orders and units for a period are summed from daily totals,
           and days without sales count as zero. Changes compare a period with
           the one before it, of the same length, and appear only when your data
-          covers it. Top products and the product count cover all time.
+          covers it. Top products and the product count cover all time, and the bars show each product against 25% of all revenue.
           Cancelled invoices, returns and zero-price rows were left out when the
           data was uploaded.
         </p>

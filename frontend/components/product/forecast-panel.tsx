@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { CalendarClock, PackageCheck, TriangleAlert } from "lucide-react";
 import { DemandForecastChart } from "@/components/product/demand-forecast-chart";
+import { CountUp } from "@/components/ui/count-up";
 import { IconChip } from "@/components/ui/icon-chip";
 import { ErrorState, Skeleton } from "@/components/ui/state-views";
 import { Tile } from "@/components/ui/tile";
@@ -19,19 +20,22 @@ function InventoryAdvice({ data }: { data: ProductForecast }) {
 
   const metrics = [
     {
+      help: "How long your entered stock lasts at the forecast rate.",
       label: "Days of stock",
       value:
         rec.days_of_stock === null
           ? "n/a"
           : formatNumber(round1(rec.days_of_stock)),
     },
-    { label: "Reorder point", value: formatNumber(round1(rec.reorder_point)) },
-    { label: "Safety stock", value: formatNumber(round1(rec.safety_stock)) },
+    { help: "Order when stock falls to this level.", label: "Reorder point", value: formatNumber(round1(rec.reorder_point)) },
+    { help: "Extra units kept in case demand beats the forecast.", label: "Safety stock", value: formatNumber(round1(rec.safety_stock)) },
     {
+      help: "Units expected to sell while you wait for a delivery.",
       label: `Demand in ${rec.lead_time_days} days`,
       value: formatNumber(round1(rec.lead_time_demand)),
     },
     {
+      help: "Average predicted daily sales.",
       label: "Forecast per day",
       value: formatNumber(round1(rec.average_daily_demand)),
     },
@@ -42,6 +46,10 @@ function InventoryAdvice({ data }: { data: ProductForecast }) {
       tone={reorder ? "coral-soft" : "peri-soft"}
       className="space-y-5 p-5"
     >
+      <p className="rounded-xl border border-dashed border-deep/30 bg-white px-4 py-2 text-sm text-deep">
+        Hypothetical scenario based on the {formatNumber(rec.current_stock)} units you
+        entered. This is not read from an inventory system.
+      </p>
       <div className="flex items-center gap-4">
         <IconChip
           icon={reorder ? TriangleAlert : PackageCheck}
@@ -49,9 +57,13 @@ function InventoryAdvice({ data }: { data: ProductForecast }) {
         />
         <div>
           <p className="font-display text-2xl font-medium text-deep">
-            {reorder
-              ? `Reorder ${formatNumber(rec.recommended_order_quantity)} units`
-              : "Stock level looks healthy"}
+            {reorder ? (
+              <>
+                Reorder <CountUp value={rec.recommended_order_quantity} /> units
+              </>
+            ) : (
+              "No reorder needed in this scenario"
+            )}
           </p>
           <p className="text-sm text-ink-muted">
             {reorder
@@ -69,6 +81,10 @@ function InventoryAdvice({ data }: { data: ProductForecast }) {
             <dd className="font-display text-2xl font-medium tabular-nums text-deep">
               {m.value}
             </dd>
+            <details className="text-xs text-ink-muted">
+              <summary className="cursor-pointer hover:text-deep">What is this?</summary>
+              <p className="pt-1">{m.help}</p>
+            </details>
           </div>
         ))}
       </dl>
@@ -249,6 +265,10 @@ export function ForecastPanel({
             history={history}
             forecast={forecast.data.future_forecast}
           />
+          <p className="text-xs text-ink-muted">
+            The model gives a single estimate per day with no uncertainty range, so
+            actual sales may be higher or lower.
+          </p>
           <div className="grid gap-8 lg:grid-cols-5">
             <div className="lg:col-span-3">
               <ModelComparison data={forecast.data} />

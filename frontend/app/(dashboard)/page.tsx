@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import Link from "next/link";
+import { useMemo, useSyncExternalStore } from "react";
+import { Upload } from "lucide-react";
 import { ForecastPreview } from "@/components/overview/forecast-preview";
 import { Insights } from "@/components/overview/insights";
 import { KpiStack } from "@/components/overview/kpi-stack";
 import { RevenueHero } from "@/components/overview/revenue-hero";
 import { TopProductsPanel } from "@/components/overview/top-products-panel";
-import { PageHeader } from "@/components/layout/page-header";
 import { Stagger, StaggerItem } from "@/components/ui/reveal";
 import {
   EmptyState,
@@ -23,7 +24,15 @@ import { buildSeries, pctChange, sumSeries } from "@/lib/analytics";
 import { formatDateRange } from "@/lib/format";
 import { useRange } from "@/lib/range-context";
 
+const subscribe = () => () => {};
+function greetingNow() {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+
 export default function OverviewPage() {
+  // The server cannot know the visitor's time of day, so it renders a neutral greeting
+  const greeting = useSyncExternalStore(subscribe, greetingNow, () => "Welcome back");
   const range = useRange();
   const summary = useSalesSummary();
   const daily = useDailySales();
@@ -92,15 +101,24 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        eyebrow="Overview"
-        title="Your business, in focus."
-        description={
-          view
-            ? view.rangeText
-            : "Sales, top products and demand in one place."
-        }
-      />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-sm text-ink-muted">{greeting}</p>
+          <h1 className="font-display text-3xl font-medium tracking-tight text-deep sm:text-4xl">
+            Your business, in focus.
+          </h1>
+          <p className="text-sm text-ink-muted">
+            {view ? view.rangeText : "Sales, top products and demand in one place."}
+          </p>
+        </div>
+        <Link
+          href="/upload"
+          className="inline-flex items-center gap-2 rounded-xl bg-deep px-5 py-3 text-sm font-medium text-white transition hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0 active:scale-95"
+        >
+          <Upload className="size-4" aria-hidden />
+          Upload sales data
+        </Link>
+      </header>
 
       {summary.isError ? (
         <ErrorState
@@ -144,6 +162,7 @@ export default function OverviewPage() {
               </StaggerItem>
               <StaggerItem className="lg:col-span-5">
                 <KpiStack
+                  revenue={view.revenue}
                   orders={view.orders}
                   units={view.units}
                   products={data.total_products}
@@ -193,15 +212,13 @@ export default function OverviewPage() {
             <ForecastPreview stockCode={topProducts?.[0]?.stock_code ?? null} />
           </StaggerItem>
 
-          {view && (
+          {daily.data && (
             <StaggerItem className="lg:col-span-12">
               <Insights
-                points={view.points}
-                revenue={view.revenue}
-                orders={view.orders}
-                periodWord={view.periodWord}
-                bestSeller={topProducts?.[0] ?? null}
-                totalUnits={data.total_quantity}
+                daily={daily.data.daily_sales}
+                days={range.days}
+                topProducts={topProducts ?? []}
+                top5Share={top5Share}
               />
             </StaggerItem>
           )}

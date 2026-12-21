@@ -1,11 +1,8 @@
 "use client";
 
-import { Info } from "lucide-react";
 import { Chat } from "@/components/assistant/chat";
 import { PageHeader } from "@/components/layout/page-header";
-import { IconChip } from "@/components/ui/icon-chip";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/state-views";
-import { Tile } from "@/components/ui/tile";
 import { usePeriodMetrics } from "@/lib/use-period-metrics";
 
 export default function AssistantPage() {
@@ -23,8 +20,7 @@ export default function AssistantPage() {
         description="Quick answers about your sales, calculated live from your uploaded data."
       />
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+      <div>
           {all.error ? (
             <ErrorState
               title="Could not load your sales"
@@ -32,7 +28,7 @@ export default function AssistantPage() {
               onRetry={all.refetch}
             />
           ) : all.isPending ? (
-            <Skeleton className="h-[32rem]" />
+            <Skeleton className="h-128" />
           ) : summary && summary.total_records === 0 ? (
             <EmptyState
               title="No sales data yet"
@@ -50,30 +46,8 @@ export default function AssistantPage() {
               }}
             />
           ) : (
-            <Skeleton className="h-[32rem]" />
+            <Skeleton className="h-128" />
           )}
-        </div>
-
-        <div className="lg:col-span-4">
-          <Tile tone="gold-soft" className="space-y-4 p-6">
-            <div className="flex items-center gap-3">
-              <IconChip icon={Info} tone="gold" size="sm" />
-              <p className="font-display text-lg font-medium text-deep">
-                How this assistant works
-              </p>
-            </div>
-            <p className="text-sm text-ink">
-              It is a data assistant, not an AI model. It recognises a set of
-              questions and answers each one with a calculation on your real
-              sales data. Nothing is guessed or made up.
-            </p>
-            <p className="text-sm text-ink-muted">
-              If it cannot answer, it says so. A language-model assistant that
-              understands any question would need a new endpoint in the
-              backend.
-            </p>
-          </Tile>
-        </div>
       </div>
     </div>
   );
