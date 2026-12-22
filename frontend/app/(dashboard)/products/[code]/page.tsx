@@ -34,7 +34,7 @@ const DemandHistory = dynamic(
 );
 const ForecastPanel = dynamic(
   () => import("@/components/product/forecast-panel").then((m) => m.ForecastPanel),
-  { ssr: false, loading: () => <Skeleton className="h-[40rem]" /> },
+  { ssr: false, loading: () => <Skeleton className="h-160" /> },
 );
 
 // useParams needs a Suspense boundary when cacheComponents is on
