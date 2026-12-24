@@ -13,9 +13,9 @@ export function TopProductsList({ products }: { products: TopProduct[] }) {
   const max = Math.max(...products.map((p) => p.total_quantity), 1);
 
   return (
-    <Tile accent="pistachio" className="flex h-full flex-col gap-5 p-6">
+    <Tile accent="peri" className="flex h-full flex-col gap-5 p-6">
       <div className="flex items-center gap-3">
-        <IconChip icon={Trophy} tone="pistachio" size="sm" />
+        <IconChip icon={Trophy} tone="peri" size="sm" />
         <div>
           <p className="font-display text-xl font-semibold">Top products</p>
           <p className="text-sm text-ink-muted">Ranked by units sold</p>
