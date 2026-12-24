@@ -47,7 +47,7 @@ export function TopProductsList({ products }: { products: TopProduct[] }) {
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-ink/5">
                 <motion.div
-                  className="h-full rounded-full bg-pistachio"
+                  className="h-full rounded-full bg-peri"
                   initial={{ width: 0 }}
                   animate={{ width: `${(product.total_quantity / max) * 100}%` }}
                   transition={{
